@@ -1,21 +1,21 @@
 {
-  "characters": 1359,
+  "characters": 1384,
   "fonts": [
     {
       "family": "PinDou Serif SC",
       "upstream": "NotoSerifSC",
       "source_sha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
       "file": "pindou-serif-sc.woff2",
-      "bytes": 472672,
-      "sha256": "5cd4acd5a1f2f1ff1e23927874b4ed4807764e0c3a0c048276d3fdb32ee2d011"
+      "bytes": 476952,
+      "sha256": "4717b99eaf4e2a36c636ccfa3e2a571f922d02453345db3d8dbe3337b9ee3612"
     },
     {
       "family": "PinDou Sans SC",
       "upstream": "NotoSansSC",
       "source_sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
       "file": "pindou-sans-sc.woff2",
-      "bytes": 357016,
-      "sha256": "137f3d1144bc6f9f02027e6ad34f2dcf3564abb0d69b3fafbff970de8f13547a"
+      "bytes": 360172,
+      "sha256": "f1abb49a6e2ceb30f6fe6f35f9f71ec02ea7671811b3140af172c98cdcc70069"
     }
   ]
 }

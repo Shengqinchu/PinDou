@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import LiftTitle from '../components/LiftTitle.vue';
-import { PhClock,PhSun,PhFlower } from '@phosphor-icons/vue';
+import { PhCaretRight,PhClock,PhSun,PhFlower } from '@phosphor-icons/vue';
 import { patchCopy } from '../patch-reservations';
 import { computed,ref,onMounted,onBeforeUnmount } from 'vue';
 import { installMotif } from '../motif';
@@ -9,6 +9,7 @@ import { usePatchPromotion,promotionCopy } from '../patch-promotion';
 import { copy,words,prices } from './copy';
 import MoneyText from '../components/MoneyText.vue';
 import InfoTip from '../components/InfoTip.vue';
+import OfferDetailsDialog from './OfferDetailsDialog.vue';
 import type { VisitFlow } from './useVisitFlow';
 defineProps<{flow:VisitFlow}>();
 const {promotion}=usePatchPromotion();
@@ -18,19 +19,21 @@ function splitOffer(text:string){
  const at=text.includes(' · ')?text.indexOf(' · '):text.lastIndexOf(' ');
  return at>0?{name:text.slice(0,at),until:text.slice(at).replace(/^\s*·?\s*/,'')}:{name:text,until:''};
 }
-function splitPrice(text:string){
- const match=text.match(/^(.*?)[\s·]*((?:CAD|CNY)\s*\d[\d.,]*|\d[\d.,]*\s*(?:CAD|CNY))$/);
- return match?{label:match[1],price:match[2]}:{label:text,price:''};
-}
-function splitEmphasis(text:string){
- const at=text.search(/[，,:：]/);
- return at>0?{lead:text.slice(0,at+1)+(/[,:]/.test(text[at])?' ':''),strong:text.slice(at+1).trim()}:{lead:'',strong:text};
+function splitPrices(text:string){
+ const at=text.search(/(?:CAD|CNY)\s*\d|\d[\d.,]*\s*(?:CAD|CNY)/);
+ if(at<0)return {label:text,prices:[] as {money:string;unit:string}[]};
+ return {label:text.slice(0,at).replace(/[\s·:：]+$/,''),prices:text.slice(at).split(/\s+·\s+/).map(item=>{
+  const match=item.match(/^((?:CAD|CNY)\s*\d[\d.,]*|\d[\d.,]*\s*(?:CAD|CNY))\s*(.*)$/);
+  return match?{money:match[1],unit:match[2]}:{money:'',unit:item};
+ })};
 }
 // Both offer names reuse the home puppy's motif: slow drift, hover tilt, tap squash.
 const offerMotif=ref<HTMLElement>(),prepaidMotif=ref<HTMLElement>();let stopMotifs:(()=>void)[]=[];
 onMounted(()=>{stopMotifs=[offerMotif.value,prepaidMotif.value].filter((el):el is HTMLElement=>!!el).map(installMotif);});
 onBeforeUnmount(()=>stopMotifs.forEach(stop=>stop()));
-const offer=computed(()=>({...splitOffer(say(copy.holiday_offer_title)),board:splitPrice(say(copy.holiday_new_guests)),group:splitEmphasis(say(copy.holiday_bring_friends))}));
+const offer=computed(()=>({...splitOffer(say(copy.holiday_offer_title)),board:splitPrices(say(copy.holiday_new_guests)),more:say(copy.holiday_bring_friends).split(/\s+·\s+/).filter(Boolean),details:!!say(copy.holiday_details).trim()}));
+// The price line is the first activity; each linked line after it opens its own section.
+const detailsSection=ref<number|null>(null);
 </script>
 <template>
  <div class="visit-stage-title"><LiftTitle as="h2" :text="say(copy.experience)"/></div>
@@ -41,12 +44,13 @@ const offer=computed(()=>({...splitOffer(say(copy.holiday_offer_title)),board:sp
  <div class="visit-promotions visit-combined-offers">
   <article class="visit-limited-offer">
    <div class="visit-offer-heading"><h3><button ref="offerMotif" type="button" class="visit-offer-motif motif-interactive"><span class="motif-float"><span class="motif-touch">{{offer.name}}</span></span></button></h3><InfoTip :label="say(copy.offer_details)"><p>{{say(copy.offer_note)}}</p></InfoTip><span v-if="offer.until" class="visit-limited-until">{{offer.until}}</span></div>
-   <p class="visit-limited-row"><span>{{offer.board.label}}</span><strong v-if="offer.board.price"><MoneyText :text="offer.board.price"/></strong></p>
-   <p class="visit-limited-row visit-limited-group"><span>{{offer.group.lead}}<b>{{offer.group.strong}}</b></span></p>
+   <p class="visit-limited-row visit-limited-board"><span>{{offer.board.label}}</span><span v-if="offer.board.prices.length" class="visit-limited-prices"><span v-for="(price,i) in offer.board.prices" :key="i"><strong v-if="price.money"><MoneyText :text="price.money"/></strong><small>{{price.unit}}</small></span></span></p>
+   <p v-for="(item,i) in offer.more" :key="i" class="visit-limited-row visit-limited-more"><span>{{item}}</span><button v-if="offer.details" type="button" class="text-link visit-offer-more" :aria-label="item+' · '+say(copy.offer_more)" @click="detailsSection=i+1">{{say(copy.offer_more)}}<PhCaretRight aria-hidden="true"/></button></p>
   </article>
   <article class="visit-prepaid"><div class="visit-offer-heading"><h3><button ref="prepaidMotif" type="button" class="visit-offer-motif motif-interactive"><span class="motif-float"><span class="motif-touch">{{say(copy.prepaid_title)}}</span></span></button></h3><InfoTip :label="say(copy.prepaid_details)"><p>{{say(words.prepay_at_least_10_hours_and_at_8815bf)}}</p></InfoTip><strong><MoneyText :text="say(words.ca7_hour_c87a20)"/></strong></div></article>
  </div>
  </fieldset>
+ <OfferDetailsDialog :section="detailsSection" @close="detailsSection=null"/>
 </template>
 <style>
 /* One informational offer card shares the same grid as the three choices. */
@@ -68,8 +72,14 @@ const offer=computed(()=>({...splitOffer(say(copy.holiday_offer_title)),board:sp
 /* Offer lines use the plan cards' description style (label>span). */
 .visit-combined-offers .visit-limited-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0;padding:7px 0;font-size:13px;line-height:1.65;color:var(--muted);overflow-wrap:break-word}
 .visit-combined-offers .visit-limited-row+.visit-limited-row{border-top:1px solid #dfe5e1}
-.visit-combined-offers .visit-limited-row strong{font-size:24px;font-weight:400;line-height:1.2;white-space:nowrap;color:var(--ink)}
-.visit-limited-group b{font-weight:500;color:var(--ink)}
+.visit-limited-board{flex-wrap:wrap;row-gap:2px}
+.visit-limited-prices{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 14px;margin-left:auto}
+.visit-limited-prices>span{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap}
+.visit-combined-offers .visit-limited-prices strong{font-size:21px;font-weight:400;line-height:1.2;color:var(--ink)}
+.visit-limited-prices small{font-size:12px;color:var(--muted)}
+.visit-combined-offers .visit-limited-more{align-items:center;padding-block:1px}
+.visit-limited-more>span{color:var(--ink)}
+.visit-combined-offers .visit-offer-more{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding-block:8px;font-size:13px;color:#4f6b7a;white-space:nowrap}
 .visit-combined-offers .visit-prepaid .visit-offer-heading{align-items:center}
 .visit-combined-offers .visit-prepaid strong{font-size:18px}
 .visit-combined-offers .info-tip-trigger{min-width:36px;min-height:36px}
@@ -85,7 +95,7 @@ const offer=computed(()=>({...splitOffer(say(copy.holiday_offer_title)),board:sp
  .visit-flow-page[data-step="1"] .visit-plans label>div{font-size:28px}
  .visit-flow-page[data-step="1"] .visit-plans label>span{font-size:13px}
  .visit-flow-page[data-step="1"] .visit-plans strong{font-size:17px}
- .visit-flow-page[data-step="1"] .visit-combined-offers .visit-limited-row strong{font-size:26px}
+ .visit-flow-page[data-step="1"] .visit-combined-offers .visit-limited-prices strong{font-size:22px}
  .visit-flow-page[data-step="1"] .visit-combined-offers .visit-prepaid strong{font-size:19px}
  .visit-flow-page[data-step="1"] .visit-combined-offers p{font-size:13px}
 }
