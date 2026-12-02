@@ -14,6 +14,7 @@ import StudioImage from "../components/StudioImage.vue";
 import StudioCarousel from "../components/StudioCarousel.vue";
 import BrandMotif from "../components/BrandMotif.vue";
 import LiftTitle from '../components/LiftTitle.vue';
+import HolidayPosterPopup from '../components/HolidayPosterPopup.vue';
 import PatchLaunchPopup from '../components/PatchLaunchPopup.vue';
 import { tr } from "../state";
 import { reducedMotion, onMotionPreferenceChange } from "../motion-preference";
@@ -87,6 +88,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <div ref="page" class="vision-home">
+    <HolidayPosterPopup/>
     <PatchLaunchPopup/>
     <section class="vision-hero container">
       <p class="vision-location">

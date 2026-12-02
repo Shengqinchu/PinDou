@@ -62,4 +62,22 @@
   - 公网用 Chromium 和 WebKit 核对：价格卡片、价目表、推荐卡片与活动二换行均已显示。
   - 数据库覆盖值没有变（弹窗全文不在覆盖里）。回退版本 `/opt/pindou/studio/releases/20261202014652-studio-v7`。
 
+## 首页海报弹窗（同日）
+
+店主标注首页：“做一个弹窗，打开网页就弹出这个照片 点击后跳转到 来拼豆吧 界面”，附圣诞月海报（1280×1707）。
+
+- 海报不裁切，生成 640 和 1200 宽的 WebP，放在 `05_studio/public/studio-media/campaign/xmas-2026-poster-*.webp`。
+- 新组件 `HolidayPosterPopup.vue`，挂在首页，写法沿用布贴上新弹窗：
+  - 海报加载完才打开；不叠在其他弹窗上；后台预览里不弹。
+  - 同一浏览器会话只弹一次（sessionStorage `puppy-poster:xmas-2026`）。
+  - 按 Hamilton 日期，过了 12.30 自动不再弹。
+- 点海报去 `/visit`。关闭按钮、Esc、点遮罩都能关。
+- 中英文都显示同一张中文海报。新增辅助名称 `visit-flow.poster_alt`。
+- 验证：本地和公网各用 7 种尺寸（Chromium、WebKit，含 320 宽、横屏、平板）检查：
+  - 海报完整显示，比例不变，关闭按钮在海报内。
+  - 点海报跳到预约页后页面滚动正常。
+  - 同一会话不重复弹。
+  - 两张海报图都能访问（200 image/webp）。
+- 发布 `20261202024745-studio-v7`，2320 个文件哈希有效，两库业务数据指纹前后一致。回退版本 `/opt/pindou/studio/releases/20261202022958-studio-v7`。
+
 回退版本 `/opt/pindou/studio/releases/20261124193941-studio-v7`。改覆盖前的整库备份 `/opt/pindou/studio/backups/studio-before-xmas-offer-20261201.sqlite3`，发布自动备份 `/opt/pindou/studio/backups/20261202014652-studio-v7`。旧覆盖内容可在后台“网站编辑”历史中回看。
